@@ -1,0 +1,11 @@
+# Chave privada e certificado HTTPS (gerados no primeiro início)
+certs/
+
+# Áudios enviados e dados de uso desta máquina
+sounds/
+sounds.json
+
+*.log
+node_modules/
+.env
+.claude/

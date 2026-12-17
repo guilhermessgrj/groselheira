@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groselheira</title>
+<script>
+  // Aplica o tema salvo antes de pintar a página (evita piscar). Padrão: escuro, como no design system.
+  document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== Tokens — Hybrid AI design system ===== */
+  :root, [data-theme="dark"] {
+    --bg:#061c30; --surface:#0c2740; --surface-raised:#1a3045;
+    --surface-green:#0c3b33; --surface-green-strong:#0f4a3e;
+    --ink:#ffffff; --ink-body:#c3d4e2; --ink-muted:#a9bfd2; --ink-subtle:#8aa3b8;
+    --accent:#27b892; --accent-text:#27b892; --accent-bright:#49e3bb; --on-accent:#062b22; --accent-deep:#2c7a63;
+    --border:#1b3e5c; --border-strong:#5a7a94; --focus:#49e3bb; --data-slate:#5a7a94;
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg:#ffffff; --surface:#f3f6f9; --surface-raised:#e6edf3;
+    --surface-green:#e3f4ee; --surface-green-strong:#cdebe0;
+    --ink:#003564; --ink-body:#1b3e5c; --ink-muted:#4e6e86; --ink-subtle:#5a7a94;
+    --accent:#27b892; --accent-text:#1f6b58; --accent-bright:#1f6b58; --on-accent:#062b22; --accent-deep:#1f6b58;
+    --border:#c3d4e2; --border-strong:#5a7a94; --focus:#1f6b58; --data-slate:#5a7a94;
+    color-scheme: light;
+  }
+  :root {
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:40px; --space-7:72px;
+    --radius-xs:2px; --radius-sm:8px; --radius-md:12px; --radius-pill:999px;
+    --border-hair:1px; --border-bold:2px;
+    --font-sans: Tenorite, "Archivo", system-ui, sans-serif;
+  }
+
+  /* ===== Base ===== */
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:400 14px/1.5 var(--font-sans); background:var(--bg); color:var(--ink-body); }
+  button, input, select { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:var(--border-bold) solid var(--focus); outline-offset:2px; }
+  svg.i { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  .wrap { max-width:1180px; margin:0 auto; padding:0 var(--space-5); }
+
+  /* ===== Cabeçalho ===== */
+  header { border-bottom:var(--border-hair) solid var(--border); background:var(--bg); position:sticky; top:0; z-index:5; }
+  .top { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-3) 0; flex-wrap:wrap; }
+  .top h1 { margin:0 var(--space-3) 0 0; font:700 20px/1 var(--font-sans); color:var(--ink); }
+  .top .push { margin-left:auto; display:flex; gap:var(--space-2); }
+
+  .btn { display:inline-flex; align-items:center; gap:var(--space-2); height:36px; padding:0 var(--space-3);
+         background:transparent; border:var(--border-hair) solid var(--border-strong); border-radius:var(--radius-sm); color:var(--ink); font-weight:700; }
+  .btn:hover { background:var(--surface-raised); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  .btn.primary:hover { background:var(--accent-bright); border-color:var(--accent-bright); }
+  [data-theme="light"] .btn.primary:hover { background:#3cc9a3; border-color:#3cc9a3; }
+  .btn.square { width:36px; padding:0; justify-content:center; }
+
+  .search { flex:1; min-width:180px; max-width:420px; position:relative; }
+  .search svg { position:absolute; left:10px; top:10px; color:var(--ink-subtle); }
+  .field { height:36px; background:var(--surface); border:var(--border-hair) solid var(--border); border-radius:var(--radius-sm); padding:0 var(--space-3); color:var(--ink); }
+  .field:hover { border-color:var(--border-strong); }
+  .search .field { width:100%; padding-left:32px; }
+  .field::placeholder { color:var(--ink-subtle); }
+  .tabs { display:flex; gap:2px; }
+  .tab { height:36px; padding:0 var(--space-3); background:transparent; border:none; border-radius:var(--radius-sm); color:var(--ink-muted); font-weight:700; display:inline-flex; align-items:center; gap:var(--space-2); }
+  .tab:hover { color:var(--ink); }
+  .tab[aria-pressed="true"] { background:var(--surface-raised); color:var(--ink); }
+  #sort { padding-right:var(--space-2); }
+
+  @media (max-width:760px) {
+    .top h1 { flex:1; }
+    .search { order:5; flex-basis:100%; max-width:none; }
+    .tabs, #sort { order:6; }
+    #sort { margin-left:auto; }
+  }
+
+  /* ===== Lista de sons ===== */
+  main.wrap { padding-top:var(--space-4); padding-bottom:var(--space-7); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:var(--space-3); }
+  .card { position:relative; background:var(--surface); border:var(--border-hair) solid var(--border); border-radius:var(--radius-sm);
+          padding:var(--space-3); display:flex; flex-direction:column; gap:var(--space-2); }
+  .card:hover { border-color:var(--border-strong); }
+  .card.playing { border-color:var(--accent-deep); background:var(--surface-green); }
+  .head { display:flex; align-items:center; gap:var(--space-3); min-width:0; }
+  .pad { width:44px; height:44px; flex:none; border-radius:var(--radius-pill); border:none; background:var(--accent); color:var(--on-accent);
+         display:grid; place-items:center; }
+  .pad svg { width:18px; height:18px; fill:currentColor; stroke:none; }
+  .pad:hover { background:var(--accent-bright); }
+  [data-theme="light"] .pad:hover { background:#3cc9a3; }
+  .pad:active { transform:scale(.95); }
+  .card.playing .pad { background:var(--ink); color:var(--bg); }
+  .title { flex:1; min-width:0; }
+  .name { font:700 15px/1.3 var(--font-sans); color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .info { font:400 12px/1.4 var(--font-sans); color:var(--ink-subtle); font-variant-numeric:tabular-nums; }
+  .icon { width:30px; height:30px; flex:none; display:grid; place-items:center; background:none; border:none; border-radius:var(--radius-sm); color:var(--ink-subtle); }
+  .icon:hover { background:var(--surface-raised); color:var(--ink); }
+  .icon.on { color:var(--accent-text); }
+  .icon.on svg { fill:currentColor; }
+
+  /* Onda de áudio */
+  .wave { position:relative; width:100%; height:28px; cursor:pointer; touch-action:manipulation; }
+  .wave svg { position:absolute; inset:0; width:100%; height:100%; }
+  .wave .w-base rect { fill:var(--border-strong); opacity:.5; }
+  .wave .w-prog rect { fill:var(--accent); }
+  .wave.loading .w-base rect { opacity:.2; }
+  .wave:hover .w-base rect { opacity:.8; }
+
+  /* Rodapé do card: curtida, reações e ações */
+  .foot { position:relative; display:flex; align-items:center; gap:var(--space-1); flex-wrap:wrap; }
+  .foot .acts { margin-left:auto; display:flex; }
+  .chip { height:28px; display:inline-flex; align-items:center; gap:5px; padding:0 var(--space-2);
+          background:transparent; border:none; border-radius:var(--radius-sm);
+          color:var(--ink-subtle); font:700 12px/1 var(--font-sans); font-variant-numeric:tabular-nums; }
+  .chip:hover { background:var(--surface-raised); color:var(--ink); }
+  .chip.on { color:var(--accent-text); }
+  .chip.like.on svg { fill:currentColor; }
+  .chip.react { background:var(--surface-raised); }
+  .chip.react.on { background:transparent; box-shadow:inset 0 0 0 var(--border-hair) var(--accent-deep); }
+  .chip .emo { font-size:14px; line-height:1; }
+  .picker { position:absolute; z-index:3; left:0; bottom:calc(100% + var(--space-1)); display:flex; gap:2px; padding:var(--space-1);
+            background:var(--surface-raised); border:var(--border-hair) solid var(--border-strong); border-radius:var(--radius-sm); }
+  .picker button { width:34px; height:34px; border:none; background:none; border-radius:var(--radius-sm); font-size:19px; line-height:1; }
+  .picker button:hover, .picker button.on { background:var(--surface-green); }
+
+  /* Em quem usa mouse, os controles secundários só aparecem ao passar por cima do card */
+  @media (hover:hover) {
+    .card .reveal { opacity:0; transition:opacity .12s; }
+    .card:hover .reveal, .card:focus-within .reveal, .card .reveal.on, .card .reveal[aria-expanded="true"] { opacity:1; }
+  }
+  /* ===== Aba MPK Mini ===== */
+  body.mpk-mode .search, body.mpk-mode #sort { visibility:hidden; }
+  .mpk-bar { display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap; margin-bottom:var(--space-4); }
+  .mpk-status { display:flex; align-items:center; gap:var(--space-2); color:var(--ink-muted); margin-right:auto; }
+  .mpk-status .dot { width:8px; height:8px; border-radius:var(--radius-pill); background:var(--border-strong); flex:none; }
+  .mpk-status.ok .dot { background:var(--accent); }
+  .mpk-status b { color:var(--ink); }
+  .mpk-last { font:400 12px/1.4 var(--font-sans); color:var(--ink-subtle); font-variant-numeric:tabular-nums; }
+  .check { display:inline-flex; align-items:center; gap:var(--space-2); color:var(--ink-muted); cursor:pointer; }
+  .check input { accent-color:var(--accent); width:16px; height:16px; }
+  .pads { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--space-3); max-width:960px; }
+  @media (max-width:640px) { .pads { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+  .mpad { background:var(--surface); border:var(--border-hair) solid var(--border); border-radius:var(--radius-sm);
+          padding:var(--space-3); min-height:132px; display:flex; flex-direction:column; gap:var(--space-2); cursor:pointer;
+          transition:background .25s, border-color .25s; }
+  .mpad:hover { border-color:var(--border-strong); }
+  .mpad.hit { background:var(--accent); border-color:var(--accent); transition:none; }
+  .mpad.hit .mpad-top, .mpad.hit .mpad-name { color:var(--on-accent); }
+  .mpad.learning { border-color:var(--accent); background:var(--surface-green); }
+  .mpad-top { display:flex; justify-content:space-between; font:700 12px/1.2 var(--font-sans); color:var(--ink-subtle); font-variant-numeric:tabular-nums; }
+  .mpad-name { flex:1; font:700 15px/1.3 var(--font-sans); color:var(--ink); word-break:break-word; }
+  .mpad-name.vazio { color:var(--ink-subtle); font-weight:400; }
+  .mpad-ctrl { display:flex; gap:var(--space-1); }
+  .mpad-ctrl select { flex:1; min-width:0; height:32px; padding:0 var(--space-1); font-size:13px; }
+  .mpad-ctrl .btn { height:32px; padding:0 var(--space-2); font-size:12px; }
+  .mpk-sub { margin:var(--space-6) 0 var(--space-3); font:700 12px/1.2 var(--font-sans); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-muted); }
+  .mpk-help { margin-top:var(--space-5); max-width:960px; color:var(--ink-subtle); font:400 13px/1.5 var(--font-sans); }
+  .mpk-help p { margin:0 0 var(--space-2); }
+  .empty { text-align:center; padding:var(--space-7) 0; color:var(--ink-muted); font:400 16px/1.45 var(--font-sans); }
+
+  /* ===== Diálogo de envio ===== */
+  dialog { background:var(--surface); color:var(--ink-body); border:var(--border-hair) solid var(--border); border-radius:var(--radius-md); padding:var(--space-5); width:min(440px, 92vw); }
+  dialog::backdrop { background:rgba(6,28,48,.7); }
+  dialog h2 { margin:var(--space-1) 0 var(--space-4); font:700 23px/1.25 var(--font-sans); color:var(--ink); }
+  .drop { border:var(--border-hair) dashed var(--border-strong); border-radius:var(--radius-xs); padding:var(--space-5); text-align:center; color:var(--ink-muted); margin-bottom:var(--space-4); cursor:pointer; background:var(--bg); }
+  .drop small { display:block; color:var(--ink-subtle); font-size:11px; margin-top:var(--space-1); }
+  .drop.over, .drop.has { border-color:var(--accent-deep); background:var(--surface-green); color:var(--ink); }
+  .tabs.mode { margin-bottom:var(--space-4); }
+  .tabs.mode .tab { flex:1; justify-content:center; }
+  .rec { border:var(--border-hair) solid var(--border); border-radius:var(--radius-xs); background:var(--bg); padding:var(--space-5);
+         margin-bottom:var(--space-4); display:flex; flex-direction:column; align-items:center; gap:var(--space-2); text-align:center; }
+  .recbtn { width:72px; height:72px; border-radius:var(--radius-pill); border:var(--border-bold) solid var(--accent); background:var(--accent); color:var(--on-accent); display:grid; place-items:center; }
+  .recbtn svg { width:28px; height:28px; }
+  .recbtn:hover { background:var(--accent-bright); border-color:var(--accent-bright); }
+  [data-theme="light"] .recbtn:hover { background:#3cc9a3; border-color:#3cc9a3; }
+  .recbtn.on { background:var(--surface-green); color:var(--accent-text); border-color:var(--accent); animation:rec 1.2s ease-in-out infinite; }
+  .recbtn.on svg { fill:currentColor; }
+  @keyframes rec { 50% { border-color:var(--accent-deep); } }
+  .rectime { font:700 23px/1.25 var(--font-sans); color:var(--ink); font-variant-numeric:tabular-nums; }
+  .rechint { font:400 11px/1.4 var(--font-sans); color:var(--ink-subtle); }
+  .rec audio { width:100%; margin-top:var(--space-2); }
+  label.lbl { display:block; font:700 12px/1.2 var(--font-sans); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-muted); margin-bottom:var(--space-2); }
+  dialog .field { width:100%; background:var(--bg); }
+  .err { font:400 11px/1.4 var(--font-sans); color:var(--ink-muted); min-height:16px; margin-top:var(--space-2); }
+  .err.bad { color:#ff8a8a; }
+  [data-theme="light"] .err.bad { color:#b42318; }
+  .row { display:flex; gap:var(--space-3); justify-content:flex-end; margin-top:var(--space-4); }
+
+  @media (max-width:600px) { .wrap { padding:0 var(--space-4); } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="11" cy="13" r="7.5"/><path d="M8 15a4 4 0 0 0 6 0M8.5 11h.01M13.5 11h.01M19 2v5M16.5 4.5h5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></symbol>
+</svg>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>Groselheira</h1>
+      <div class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" class="field" id="q" placeholder="Buscar" aria-label="Buscar som"></div>
+      <div class="tabs" role="group" aria-label="Filtro">
+        <button class="tab" data-tab="all" aria-pressed="true">Todos</button>
+        <button class="tab" data-tab="fav" aria-pressed="false">Favoritos</button>
+        <button class="tab" data-tab="mpk" aria-pressed="false">MPK Mini</button>
+      </div>
+      <select class="field" id="sort" aria-label="Ordenar">
+        <option value="new">Mais novos</option>
+        <option value="top">Mais tocados</option>
+        <option value="likes">Mais curtidos</option>
+        <option value="az">A–Z</option>
+      </select>
+      <div class="push">
+        <button class="btn" id="stop" title="Parar todos os sons (Esc)" hidden><svg class="i"><use href="#i-stop"/></svg>Parar</button>
+        <button class="btn square" id="theme" title="Alternar tema claro/escuro" aria-label="Alternar tema"><svg class="i"><use href="#i-sun"/></svg></button>
+        <button class="btn primary" id="add"><svg class="i"><use href="#i-plus"/></svg>Enviar</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden></div>
+  <section id="mpk" hidden>
+    <div class="mpk-bar">
+      <div class="mpk-status" id="mpkStatus"><span class="dot"></span><span id="mpkStatusText">Controlador não conectado</span></div>
+      <span class="mpk-last" id="mpkLast"></span>
+      <button class="btn" id="mpkConnect">Conectar controlador</button>
+    </div>
+    <div class="mpk-bar">
+      <div class="tabs" role="group" aria-label="Banco de pads">
+        <button class="tab" data-bank="A" aria-pressed="true">Banco A</button>
+        <button class="tab" data-bank="B" aria-pressed="false">Banco B</button>
+      </div>
+      <label class="check"><input type="checkbox" id="mpkVel"> Força da batida controla o volume</label>
+      <span style="margin-left:auto; display:flex; gap:var(--space-2)">
+        <button class="btn" id="mpkFill" title="Coloca os sons mais tocados nos pads vazios">Preencher vazios</button>
+        <button class="btn" id="mpkClear">Limpar banco</button>
+      </span>
+    </div>
+    <div class="pads" id="pads"></div>
+    <h2 class="mpk-sub">Teclas</h2>
+    <div class="pads" id="keys"></div>
+    <div class="mpk-help">
+      <p>Os pads aparecem na mesma posição do controlador: 5 a 8 em cima, 1 a 4 embaixo. Use o botão PAD BANK do MPK para alternar entre os bancos A e B.</p>
+      <p>As teclas já vêm com efeitos nas teclas brancas, começando pela mais grave do teclado (oitava padrão). Se mudar a oitava no aparelho, as notas mudam junto.</p>
+      <p>Se um pad ou tecla não responder, clique em <b>Aprender</b> nele e toque no controlador. Clicar num pad aqui na tela também toca o som.</p>
+      <p>O mapeamento fica salvo neste navegador. Funciona no Chrome e no Edge; Safari e iPhone não têm suporte a MIDI.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2>Novo som</h2>
+    <div class="tabs mode" role="group" aria-label="Origem do áudio">
+      <button type="button" class="tab" data-mode="file" aria-pressed="true"><svg class="i"><use href="#i-upload"/></svg>Arquivo</button>
+      <button type="button" class="tab" data-mode="rec" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg>Gravar agora</button>
+    </div>
+    <div class="drop" id="drop" tabindex="0" role="button"></div>
+    <div class="rec" id="rec" hidden>
+      <button type="button" class="recbtn" id="recBtn" aria-label="Começar a gravar"><svg class="i"><use href="#i-mic"/></svg></button>
+      <div class="rectime" id="recTime">0:00</div>
+      <div class="rechint" id="recHint">Toque no microfone para gravar (até 30 s)</div>
+      <audio id="recPreview" controls hidden></audio>
+    </div>
+    <input type="file" id="file" accept=".mp3,.wav,.ogg,.m4a,.webm,audio/*" hidden>
+    <label class="lbl" for="name">Nome do botão</label>
+    <input type="text" class="field" id="name" maxlength="60" autocomplete="off">
+    <div class="err" id="err"></div>
+    <div class="row">
+      <button class="btn" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn primary" id="send" type="button"><svg class="i"><use href="#i-upload"/></svg>Enviar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const ico = (id) => `<svg class="i"><use href="#i-${id}"/></svg>`;
+let sounds = [], canDelete = false, tab = 'all', emojis = [], pickerOpen = null;
+// Id anônimo deste navegador: conta curtidas e reações uma vez por pessoa.
+let cid = localStorage.getItem('cid');
+if (!cid) { cid = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)); localStorage.setItem('cid', cid); }
+const api = (url, opts = {}) => fetch(url, { ...opts, headers: { 'X-Client': cid, ...(opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) } });
+const postJSON = (url, data) => api(url, { method: 'POST', body: JSON.stringify(data) }).then(r => r.json());
+let favs = new Set(JSON.parse(localStorage.getItem('favs') || '[]'));
+const playing = new Map(); // id -> Audio
+
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Tema
+function paintThemeBtn() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  $('#theme').innerHTML = ico(dark ? 'sun' : 'moon');
+  $('#theme').title = dark ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
+}
+$('#theme').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); paintThemeBtn();
+};
+paintThemeBtn();
+
+async function load() {
+  const r = await api('/api/sounds').then(r => r.json());
+  const old = new Map(sounds.map(s => [s.id, s]));
+  r.sounds.forEach(s => { const o = old.get(s.id); if (!s.duration && o?.duration) s.duration = o.duration; if (!s.peaks && o?.peaks) s.peaks = o.peaks; });
+  sounds = r.sounds; canDelete = r.canDelete; emojis = r.emojis || []; render();
+  if (tab === 'mpk' && !$('#pads').contains(document.activeElement)) renderPads();
+  sounds.forEach(queuePeaks);
+}
+
+function render() {
+  const q = $('#q').value.trim().toLowerCase();
+  let list = sounds.filter(s => s.name.toLowerCase().includes(q));
+  if (tab === 'fav') list = list.filter(s => favs.has(s.id));
+  const sort = $('#sort').value;
+  if (sort === 'top') list.sort((a, b) => b.plays - a.plays);
+  else if (sort === 'likes') list.sort((a, b) => b.likes - a.likes || b.plays - a.plays);
+  else if (sort === 'az') list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  else list.sort((a, b) => b.created - a.created);
+
+  $('#stop').hidden = !playing.size;
+  const mpk = tab === 'mpk';
+  document.body.classList.toggle('mpk-mode', mpk);
+  $('#mpk').hidden = !mpk; $('#grid').hidden = mpk;
+  if (mpk) { $('#empty').hidden = true; return; }
+
+  $('#grid').innerHTML = list.map(s => {
+    const on = playing.has(s.id), fav = favs.has(s.id);
+    const ext = s.file.slice(s.file.lastIndexOf('.'));
+    return `
+    <div class="card ${on ? 'playing' : ''}">
+      <div class="head">
+        <button class="pad" data-play="${s.id}" aria-label="${on ? 'Parar' : 'Tocar'} ${esc(s.name)}">${ico(on ? 'stop' : 'play')}</button>
+        <div class="title">
+          <div class="name" title="${esc(s.name)}">${esc(s.name)}</div>
+          <div class="info"><span data-cur="${s.id}">${on ? fmt(playing.get(s.id).currentTime || 0) + ' / ' : ''}</span>${s.duration ? fmt(s.duration) + ' · ' : ''}${s.plays} ${s.plays === 1 ? 'toque' : 'toques'}</div>
+        </div>
+        <button class="icon reveal ${fav ? 'on' : ''}" data-fav="${s.id}" title="${fav ? 'Remover dos favoritos' : 'Favoritar'}" aria-pressed="${fav}">${ico('star')}</button>
+      </div>
+      ${waveHTML(s)}
+      <div class="foot">
+        ${socialHTML(s)}
+        <span class="acts">
+          <a class="icon reveal" href="/sounds/${s.file}" download="${esc(s.name)}${ext}" title="Baixar">${ico('down')}</a>
+          ${canDelete ? `<button class="icon reveal" data-del="${s.id}" title="Apagar">${ico('trash')}</button>` : ''}
+        </span>
+      </div>
+    </div>`;
+  }).join('');
+  paintProgress();
+  $('#empty').hidden = list.length > 0;
+  $('#empty').textContent = !sounds.length ? 'Nenhum som ainda. Use “Enviar som” para criar o primeiro botão.'
+    : tab === 'fav' && !q ? 'Nenhum favorito ainda. Marque a estrela de um som.' : 'Nenhum som encontrado.';
+}
+
+// ===== Onda de áudio =====
+const NBARS = 48;
+function bars(peaks) {
+  return Array.from({ length: NBARS }, (_, i) => {
+    const v = peaks ? peaks[i] : 0.08;
+    const h = Math.max(1.5, v * 30);
+    return `<rect x="${i * 2 + 0.3}" y="${(32 - h) / 2}" width="1.4" height="${h}" rx="0.7"/>`;
+  }).join('');
+}
+function waveHTML(s) {
+  const b = bars(s.peaks);
+  return `<div class="wave ${s.peaks ? '' : 'loading'}" data-wave="${s.id}" title="Clique para tocar a partir daqui">
+    <svg class="w-base" viewBox="0 0 96 32" preserveAspectRatio="none" aria-hidden="true">${b}</svg>
+    <svg class="w-prog" viewBox="0 0 96 32" preserveAspectRatio="none" aria-hidden="true" style="clip-path:inset(0 100% 0 0)">${b}</svg>
+  </div>`;
+}
+// Atualiza só as barras de progresso, sem redesenhar a grade (roda a cada quadro enquanto algo toca).
+function paintProgress() {
+  playing.forEach((a, id) => {
+    const pct = a.duration ? Math.min(100, (a.currentTime / a.duration) * 100) : 0;
+    const el = document.querySelector(`[data-wave="${id}"] .w-prog`);
+    if (el) el.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    const t = document.querySelector(`[data-cur="${id}"]`);
+    if (t) t.textContent = fmt(a.currentTime || 0) + ' / ';
+  });
+}
+let raf = null;
+function loop() { paintProgress(); raf = playing.size ? requestAnimationFrame(loop) : null; }
+function startLoop() { if (!raf) raf = requestAnimationFrame(loop); }
+
+// Picos da onda: calculados no navegador uma única vez por som e salvos no servidor para todos.
+const peakQueue = [], peakTried = new Set();
+let peakBusy = false;
+function queuePeaks(s) {
+  if (s.peaks && s.duration) return;
+  if (peakTried.has(s.id)) return;
+  peakTried.add(s.id); peakQueue.push(s); runPeaks();
+}
+async function runPeaks() {
+  if (peakBusy) return; peakBusy = true;
+  while (peakQueue.length) {
+    const s = peakQueue.shift();
+    try {
+      const buf = await fetch('/sounds/' + s.file).then(r => r.arrayBuffer());
+      const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+      const audio = await ctx.decodeAudioData(buf);
+      const needPost = !s.peaks || !s.duration;
+      s.duration = audio.duration;
+      if (!s.peaks) {
+        const data = audio.getChannelData(0), step = Math.max(1, Math.floor(data.length / NBARS));
+        const raw = Array.from({ length: NBARS }, (_, i) => {
+          let max = 0; for (let j = i * step, e = Math.min(data.length, j + step); j < e; j++) { const v = Math.abs(data[j]); if (v > max) max = v; }
+          return max;
+        });
+        const top = Math.max(...raw) || 1;
+        s.peaks = raw.map(v => Math.round(Math.min(1, v / top) * 100) / 100);
+      }
+      if (needPost) postJSON(`/api/sounds/${s.id}/peaks`, { peaks: s.peaks, duration: s.duration }).catch(() => {});
+      render();
+    } catch (e) { /* formato que o navegador não decodifica: fica a onda neutra */ }
+  }
+  peakBusy = false;
+}
+
+// ===== Curtidas e reações =====
+function socialHTML(s) {
+  const chips = emojis.filter(e => s.reactions[e]).map(e => {
+    const r = s.reactions[e];
+    return `<button class="chip react ${r.mine ? 'on' : ''}" data-react="${s.id}" data-emoji="${e}" aria-pressed="${r.mine}" title="${r.mine ? 'Tirar reação' : 'Reagir'}"><span class="emo">${e}</span>${r.n}</button>`;
+  }).join('');
+  const picker = pickerOpen === s.id ? `<div class="picker" role="menu">${emojis.map(e =>
+    `<button class="${s.reactions[e]?.mine ? 'on' : ''}" data-react="${s.id}" data-emoji="${e}" role="menuitem" aria-label="Reagir com ${e}">${e}</button>`).join('')}</div>` : '';
+  return `<button class="chip like ${s.liked ? 'on' : ''}" data-like="${s.id}" aria-pressed="${s.liked}" title="${s.liked ? 'Descurtir' : 'Curtir'}">${ico('heart')}${s.likes || ''}</button>
+    ${chips}
+    <button class="chip reveal" data-picker="${s.id}" title="Reagir com emoji" aria-expanded="${pickerOpen === s.id}">${ico('smile')}</button>
+    ${picker}`;
+}
+function applyView(v) {
+  const s = sounds.find(x => x.id === v.id); if (!s) return;
+  Object.assign(s, { likes: v.likes, liked: v.liked, reactions: v.reactions });
+  render();
+}
+function like(id) {
+  const s = sounds.find(x => x.id === id); if (!s) return;
+  const on = !s.liked; s.liked = on; s.likes += on ? 1 : -1; render(); // otimista
+  postJSON(`/api/sounds/${id}/like`, { on }).then(applyView).catch(load);
+}
+function react(id, e) {
+  const s = sounds.find(x => x.id === id); if (!s) return;
+  const cur = s.reactions[e], on = !cur?.mine;
+  if (on) s.reactions[e] = { n: (cur?.n || 0) + 1, mine: true };
+  else if (cur.n <= 1) delete s.reactions[e]; else s.reactions[e] = { n: cur.n - 1, mine: false };
+  pickerOpen = null; render();
+  postJSON(`/api/sounds/${id}/react`, { emoji: e, on }).then(applyView).catch(load);
+}
+
+function play(id, frac, vol) {
+  const s = sounds.find(x => x.id === id); if (!s) return;
+  if (playing.has(id) && vol != null) { // pad do MIDI: recomeça do início em vez de parar
+    const a = playing.get(id); a.volume = vol; a.currentTime = 0; a.play(); return;
+  }
+  if (playing.has(id)) {
+    const a = playing.get(id);
+    if (frac != null && a.duration) { a.currentTime = frac * a.duration; return; } // clique na onda: pula
+    a.pause(); playing.delete(id); render(); return;
+  }
+  const a = new Audio('/sounds/' + s.file);
+  if (vol != null) a.volume = vol;
+  playing.set(id, a);
+  a.onended = a.onerror = () => { playing.delete(id); render(); };
+  if (frac != null) a.addEventListener('loadedmetadata', () => { if (a.duration) a.currentTime = frac * a.duration; }, { once: true });
+  a.addEventListener('loadedmetadata', () => { if (!s.duration && isFinite(a.duration)) { s.duration = a.duration; render(); } }, { once: true });
+  a.play();
+  startLoop();
+  api(`/api/sounds/${id}/play`, { method: 'POST' }).then(r => r.json()).then(r => { s.plays = r.plays; render(); });
+  render();
+}
+function stopAll() { playing.forEach(a => a.pause()); playing.clear(); render(); }
+
+$('#grid').addEventListener('click', async e => {
+  const w = e.target.closest('[data-wave]');
+  if (w) { const r = w.getBoundingClientRect(); return play(w.dataset.wave, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.play) play(t.dataset.play);
+  if (t.dataset.like) like(t.dataset.like);
+  if (t.dataset.react) react(t.dataset.react, t.dataset.emoji);
+  if (t.dataset.picker) { pickerOpen = pickerOpen === t.dataset.picker ? null : t.dataset.picker; render(); }
+  if (t.dataset.fav) {
+    const id = t.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id);
+    localStorage.setItem('favs', JSON.stringify([...favs])); render();
+  }
+  if (t.dataset.del) {
+    const s = sounds.find(x => x.id === t.dataset.del);
+    if (!confirm(`Apagar "${s.name}"?`)) return;
+    const r = await fetch('/api/sounds/' + s.id, { method: 'DELETE' });
+    if (!r.ok) return alert((await r.json()).error);
+    load();
+  }
+});
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x === b)); tab = b.dataset.tab;
+  if (tab === 'mpk') renderPads();
+  render();
+});
+$('#q').oninput = render; $('#sort').onchange = render; $('#stop').onclick = stopAll;
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || $('#dlg').open) return;
+  if (pickerOpen) { pickerOpen = null; render(); } else stopAll();
+});
+document.addEventListener('click', e => { if (pickerOpen && !e.target.closest('.picker, [data-picker]')) { pickerOpen = null; render(); } });
+
+// Envio
+const DROP_HINT = 'Arraste um áudio aqui ou clique para escolher<small>mp3, wav, ogg, m4a ou webm, até 10 MB</small>';
+let picked = null;
+function msg(t, bad) { $('#err').textContent = t; $('#err').classList.toggle('bad', !!bad); }
+function pick(f) {
+  if (!f) return;
+  picked = f;
+  $('#drop').classList.add('has');
+  $('#drop').innerHTML = esc(f.name) + `<small>${(f.size / 1048576).toFixed(1)} MB</small>`;
+  if (!$('#name').value) $('#name').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+}
+$('#add').onclick = () => {
+  picked = null; $('#form').reset(); msg('');
+  $('#drop').classList.remove('has'); $('#drop').innerHTML = DROP_HINT;
+  setMode('file'); resetRec(); $('#dlg').showModal();
+};
+
+// Gravação pelo microfone
+const MAX_REC = 30; // segundos
+let mode = 'file', recorder = null, recStream = null, recTimer = null, recStart = 0;
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  $('#drop').hidden = m !== 'file'; $('#rec').hidden = m !== 'rec';
+  if (m === 'file') { stopRec(true); resetRec(); }
+  picked = null; $('#drop').classList.remove('has'); $('#drop').innerHTML = DROP_HINT; msg('');
+  if (m === 'rec' && !navigator.mediaDevices?.getUserMedia) {
+    $('#recBtn').disabled = true;
+    $('#recHint').textContent = location.protocol === 'http:'
+      ? 'O navegador só libera o microfone em conexão segura. Abra o endereço com https://.'
+      : 'Este navegador não permite gravar áudio.';
+  }
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function resetRec() {
+  const p = $('#recPreview'); p.pause(); if (p.src) URL.revokeObjectURL(p.src); p.removeAttribute('src'); p.hidden = true;
+  $('#recTime').textContent = '0:00'; $('#recBtn').disabled = false;
+  $('#recHint').textContent = `Toque no microfone para gravar (até ${MAX_REC} s)`;
+  if (mode === 'rec') picked = null;
+}
+function pickMime() {
+  const opts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+  return opts.find(t => window.MediaRecorder?.isTypeSupported?.(t)) || '';
+}
+function extFor(type) { return type.includes('mp4') ? '.m4a' : type.includes('ogg') ? '.ogg' : '.webm'; }
+async function startRec() {
+  resetRec(); msg('');
+  try { recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } }); }
+  catch (e) { return msg('Não foi possível acessar o microfone. Verifique a permissão do navegador.', true); }
+  const mime = pickMime();
+  const rec = recorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+  const chunks = [];
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    if (rec._discard) return;
+    const type = (rec.mimeType || mime || 'audio/webm').split(';')[0];
+    const blob = new Blob(chunks, { type });
+    picked = new File([blob], 'gravacao' + extFor(type), { type });
+    const p = $('#recPreview'); p.src = URL.createObjectURL(blob); p.hidden = false;
+    $('#recHint').textContent = 'Ouça abaixo. Toque no microfone para gravar de novo.';
+    $('#name').focus();
+  };
+  recorder.start();
+  recStart = Date.now();
+  $('#recBtn').classList.add('on'); $('#recBtn').innerHTML = ico('stop'); $('#recBtn').setAttribute('aria-label', 'Parar gravação');
+  $('#recHint').textContent = 'Gravando… toque para parar';
+  recTimer = setInterval(() => {
+    const s = (Date.now() - recStart) / 1000;
+    $('#recTime').textContent = fmt(s);
+    if (s >= MAX_REC) stopRec();
+  }, 200);
+}
+function stopRec(discard) {
+  clearInterval(recTimer);
+  if (recorder && recorder.state !== 'inactive') { recorder._discard = !!discard; recorder.stop(); }
+  recStream?.getTracks().forEach(t => t.stop()); recStream = null;
+  $('#recBtn').classList.remove('on'); $('#recBtn').innerHTML = ico('mic'); $('#recBtn').setAttribute('aria-label', 'Começar a gravar');
+}
+$('#recBtn').onclick = () => recorder && recorder.state === 'recording' ? stopRec() : startRec();
+$('#dlg').addEventListener('close', () => { stopRec(true); resetRec(); });
+$('#drop').onclick = () => $('#file').click();
+$('#drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } };
+$('#file').onchange = e => pick(e.target.files[0]);
+['dragover','dragenter'].forEach(ev => $('#drop').addEventListener(ev, e => { e.preventDefault(); $('#drop').classList.add('over'); }));
+['dragleave','drop'].forEach(ev => $('#drop').addEventListener(ev, e => { e.preventDefault(); $('#drop').classList.remove('over'); }));
+$('#drop').addEventListener('drop', e => pick(e.dataTransfer.files[0]));
+$('#send').onclick = async () => {
+  const name = $('#name').value.trim();
+  if (mode === 'rec' && recorder?.state === 'recording') return msg('Pare a gravação antes de enviar.', true);
+  if (!picked) return msg(mode === 'rec' ? 'Grave um áudio primeiro.' : 'Escolha um arquivo de áudio.', true);
+  if (!name) return msg('Dê um nome ao botão.', true);
+  const ext = picked.name.slice(picked.name.lastIndexOf('.')).toLowerCase();
+  $('#send').disabled = true; msg('Enviando…');
+  try {
+    const r = await api(`/api/upload?name=${encodeURIComponent(name)}&ext=${encodeURIComponent(ext)}`, { method: 'POST', body: picked });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    $('#dlg').close(); load();
+  } catch (err) { msg(err.message || 'Falha no envio.', true); }
+  finally { $('#send').disabled = false; }
+};
+
+// ===== MPK Mini MK3 (Web MIDI) =====
+// Padrão de fábrica do MPK Mini MK3: banco A = notas 36–43, banco B = notas 44–51.
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const noteName = n => NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 2);
+const defaultSlots = () => Array.from({ length: 16 }, (_, i) => ({ note: 36 + i, ch: null, sound: null }));
+let mpk = JSON.parse(localStorage.getItem('mpk') || 'null') || { bank: 'A', vel: true, slots: defaultSlots() };
+let learning = null, midiAccess = null;
+const saveMpk = () => localStorage.setItem('mpk', JSON.stringify(mpk));
+
+// Teclas do teclado (canal 1). O MPK sai de fábrica com a tecla mais grave em 48.
+const KEY_DEFAULTS = [[48, 'Bumbo'], [50, 'Caixa'], [52, 'Chimbal'], [53, 'Prato'], [55, 'Ba dum tss'], [57, 'Latido'],
+  [59, 'Trem'], [60, 'Faah'], [62, 'Buzina'], [64, 'Boing'], [65, 'Trombone triste'], [67, 'Peido'], [69, 'Plim']];
+function ensureKeys() {
+  if (!sounds.length) return;
+  const byName = n => (sounds.find(s => s.name.toLowerCase() === n.toLowerCase()) || {}).id || null;
+  if (!mpk.keysInit) {
+    KEY_DEFAULTS.forEach(([note, name]) => mpk.slots.push({ note, ch: 0, sound: byName(name), key: true, def: name }));
+    mpk.keysInit = true; saveMpk(); return;
+  }
+  // Se o som padrão de uma tecla foi trocado por outro arquivo com o mesmo nome, reaponta.
+  let changed = false;
+  mpk.slots.forEach(s => {
+    if (s.def && !sounds.some(x => x.id === s.sound)) { const id = byName(s.def); if (id !== s.sound) { s.sound = id; changed = true; } }
+  });
+  if (changed) saveMpk();
+}
+
+function slotHTML(i, label, opts) {
+  const slot = mpk.slots[i], snd = sounds.find(x => x.id === slot.sound), lrn = learning === i;
+  return `<div class="mpad ${lrn ? 'learning' : ''}" data-slot="${i}">
+    <div class="mpad-top"><span>${label}</span><span>${lrn ? (slot.key ? 'aperte a tecla…' : 'bata no pad…') : noteName(slot.note) + ' · ' + slot.note}</span></div>
+    <div class="mpad-name ${snd ? '' : 'vazio'}">${snd ? esc(snd.name) : 'Sem som'}</div>
+    <div class="mpad-ctrl">
+      <select class="field" data-assign="${i}" aria-label="Som de ${label}">
+        <option value="">— nenhum —</option>
+        ${opts.map(o => `<option value="${o.id}" ${o.id === slot.sound ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}
+      </select>
+      <button class="btn" data-learn="${i}" title="Clique e depois toque no controlador">${lrn ? 'Cancelar' : 'Aprender'}</button>
+    </div>
+  </div>`;
+}
+function renderPads() {
+  ensureKeys();
+  document.querySelectorAll('[data-bank]').forEach(b => b.setAttribute('aria-pressed', b.dataset.bank === mpk.bank));
+  $('#mpkVel').checked = mpk.vel;
+  const base = mpk.bank === 'A' ? 0 : 8;
+  const order = [4, 5, 6, 7, 0, 1, 2, 3]; // como no aparelho: 5–8 em cima, 1–4 embaixo
+  const opts = [...sounds].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  $('#pads').innerHTML = order.map(k => slotHTML(base + k, `Pad ${k + 1}`, opts)).join('');
+  const keys = mpk.slots.map((s, i) => [s, i]).filter(([s]) => s.key).sort((a, b) => a[0].note - b[0].note);
+  $('#keys').innerHTML = keys.map(([s, i]) => slotHTML(i, 'Tecla', opts)).join('');
+}
+
+function flashPad(i) {
+  const el = document.querySelector(`.mpad[data-slot="${i}"]`); if (!el) return;
+  el.classList.add('hit'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('hit'), 120);
+}
+function triggerSlot(i, velocity) {
+  const id = mpk.slots[i].sound;
+  flashPad(i);
+  if (id && sounds.some(s => s.id === id)) play(id, null, mpk.vel && velocity != null ? Math.max(0.15, velocity / 127) : 1);
+}
+
+function onMidi(e) {
+  const [st, note, vel] = e.data; const cmd = st & 0xf0, ch = st & 0x0f;
+  if (cmd !== 0x90 || !vel) return; // só "note on"
+  $('#mpkLast').textContent = `Última nota: ${noteName(note)} (${note}) · canal ${ch + 1}`;
+  if (learning != null) {
+    const i = learning;
+    const other = mpk.slots.findIndex((s, k) => k !== i && s.note === note && (s.ch == null || s.ch === ch));
+    if (other >= 0) Object.assign(mpk.slots[other], { note: mpk.slots[i].note, ch: mpk.slots[i].ch }); // troca as notas
+    Object.assign(mpk.slots[i], { note, ch });
+    learning = null; saveMpk(); renderPads(); flashPad(i);
+    return;
+  }
+  // Canal exato primeiro: pads (canal 10) e teclas (canal 1) usam algumas notas iguais.
+  let i = mpk.slots.findIndex(s => s.note === note && s.ch === ch);
+  if (i < 0) i = mpk.slots.findIndex(s => s.note === note && s.ch == null);
+  if (i >= 0) {
+    const bank = i < 8 ? 'A' : 'B';
+    if (i < 16 && tab === 'mpk' && bank !== mpk.bank) { mpk.bank = bank; saveMpk(); renderPads(); } // segue o PAD BANK do aparelho
+    triggerSlot(i, vel);
+  }
+}
+
+function updateDevices() {
+  const ins = midiAccess ? [...midiAccess.inputs.values()] : [];
+  ins.forEach(inp => { inp.onmidimessage = onMidi; });
+  $('#mpkStatus').classList.toggle('ok', ins.length > 0);
+  $('#mpkStatusText').innerHTML = ins.length ? 'Conectado: <b>' + ins.map(i => esc(i.name)).join(', ') + '</b>'
+    : midiAccess ? 'Nenhum controlador encontrado. Ligue o MPK no USB.' : 'Controlador não conectado';
+  $('#mpkConnect').hidden = !!midiAccess;
+}
+async function connectMidi() {
+  if (!navigator.requestMIDIAccess) {
+    $('#mpkStatusText').textContent = window.isSecureContext ? 'Este navegador não tem suporte a MIDI. Use o Chrome ou o Edge.'
+      : 'O MIDI só funciona em conexão segura. Abra o endereço com https://.';
+    return;
+  }
+  try {
+    midiAccess = await navigator.requestMIDIAccess();
+    midiAccess.onstatechange = updateDevices;
+    localStorage.setItem('midi', '1');
+    updateDevices();
+  } catch (err) { $('#mpkStatusText').textContent = 'Permissão de MIDI negada pelo navegador.'; }
+}
+
+$('#mpkConnect').onclick = connectMidi;
+$('#mpkVel').onchange = e => { mpk.vel = e.target.checked; saveMpk(); };
+document.querySelectorAll('[data-bank]').forEach(b => b.onclick = () => { mpk.bank = b.dataset.bank; learning = null; saveMpk(); renderPads(); });
+$('#pads').addEventListener('change', e => {
+  const t = e.target.closest('[data-assign]'); if (!t) return;
+  const s = mpk.slots[+t.dataset.assign]; s.sound = t.value || null; delete s.def; saveMpk(); renderPads();
+});
+$('#pads').addEventListener('click', e => {
+  if (e.target.closest('select')) return;
+  const l = e.target.closest('[data-learn]');
+  if (l) { const i = +l.dataset.learn; learning = learning === i ? null : i; return renderPads(); }
+  const pad = e.target.closest('.mpad'); if (pad) triggerSlot(+pad.dataset.slot, null);
+});
+$('#mpkFill').onclick = () => {
+  const used = new Set(mpk.slots.map(s => s.sound).filter(Boolean));
+  const pool = [...sounds].sort((a, b) => b.plays - a.plays).filter(s => !used.has(s.id));
+  const base = mpk.bank === 'A' ? 0 : 8;
+  for (let i = base; i < base + 8 && pool.length; i++) if (!sounds.some(s => s.id === mpk.slots[i].sound)) mpk.slots[i].sound = pool.shift().id;
+  saveMpk(); renderPads();
+};
+$('#mpkClear').onclick = () => {
+  if (!confirm(`Tirar os sons de todos os pads do banco ${mpk.bank}?`)) return;
+  const base = mpk.bank === 'A' ? 0 : 8;
+  for (let i = base; i < base + 8; i++) mpk.slots[i].sound = null;
+  saveMpk(); renderPads();
+};
+// Reconecta sozinho se a pessoa já liberou o MIDI antes.
+if (localStorage.getItem('midi') === '1' && navigator.requestMIDIAccess) connectMidi();
+updateDevices();
+
+load();
+setInterval(() => { if (!document.hidden && !$('#dlg').open) load(); }, 10000);
+</script>
+</body>
+</html>
